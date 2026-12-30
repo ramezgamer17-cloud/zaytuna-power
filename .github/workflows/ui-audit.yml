@@ -1,0 +1,45 @@
+name: Evaluate Windows UI licenses
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ui-audit.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./scripts/license-tools.ps1
+      - name: Evaluate isolated candidates against the project policy
+        shell: pwsh
+        run: |
+          $policy = Resolve-Path deny.toml
+          Set-Location $env:RUNNER_TEMP
+          $candidates = @{
+            eframe = 'eframe = { version = "0.31", default-features = false, features = ["glow"] }'
+            native = 'windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls", "Win32_UI_HiDpi"] }'
+          }
+          foreach ($candidate in $candidates.Keys) {
+            cargo new --lib "probe-$candidate" --vcs none
+            if ($LASTEXITCODE) { throw 'Probe setup failed' }
+            Push-Location "probe-$candidate"
+            Add-Content Cargo.toml $candidates[$candidate]
+            Copy-Item $policy deny.toml
+            cargo generate-lockfile
+            if ($LASTEXITCODE) { throw 'Resolution failed' }
+            cargo deny check licenses
+            if ($LASTEXITCODE) {
+              if ($candidate -eq 'native') { throw 'Native dependency check failed' }
+              "Review $candidate license diagnostics before adoption." >> $env:GITHUB_STEP_SUMMARY
+            } else {
+              "$candidate passed license checks." >> $env:GITHUB_STEP_SUMMARY
+            }
+            if ($candidate -eq 'native') { Get-Content Cargo.lock }
+            Pop-Location
+          }
+          exit 0
