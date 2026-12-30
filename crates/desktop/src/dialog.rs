@@ -48,7 +48,9 @@ impl Template {
     fn finish(mut self) -> Vec<u32> {
         self.0.push(0);
         self.0
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|w| u32::from(w[0]) | (u32::from(w[1]) << 16))
             .collect()
     }

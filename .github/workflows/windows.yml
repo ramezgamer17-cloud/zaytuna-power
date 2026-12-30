@@ -7,7 +7,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -18,3 +18,16 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo fmt --all -- --check
+      - name: Build the tested preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cargo build --release --locked -p zaytuna-power
+          if ($LASTEXITCODE) { throw 'Preview build failed' }
+          Get-FileHash target/release/zaytuna-power.exe | Format-List Hash
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: zaytuna-windows-x64-preview
+          path: target/release/zaytuna-power.exe
+          if-no-files-found: error
+          retention-days: 7

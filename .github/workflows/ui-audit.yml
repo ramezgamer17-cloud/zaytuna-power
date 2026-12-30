@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install the license checker
@@ -34,6 +34,8 @@ jobs:
             cargo new --lib "probe-$candidate" --vcs none
             if ($LASTEXITCODE) { throw 'Probe setup failed' }
             Push-Location "probe-$candidate"
+            $manifest = (Get-Content Cargo.toml -Raw).Replace('[package]', "[package]`nlicense = `"MIT`"")
+            Set-Content Cargo.toml $manifest
             Add-Content Cargo.toml $candidates[$candidate]
             Copy-Item $policy deny.toml
             cargo generate-lockfile
