@@ -24,3 +24,24 @@ Zaytuna Power is a free, open-source project for laptop users in Gaza and anyone
 Power controls will require consent and a local restore journal. Charging automation remains undecided until measurements are available. The project is free to use. No account or donation is required.
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+
+### Run the interface preview
+
+On Windows x64, install stable Rust with the MSVC toolchain, Visual Studio C++ Build Tools and a Windows SDK. Run the following from the project root.
+
+```powershell
+cargo run --locked -p zaytuna-power
+```
+
+The preview uses native controls and the installed Segoe UI font. It starts in Arabic. Switch to English and back, or press Escape to close. The displayed 72% is a fixed example. This preview has no hardware access, background service or administrator prompt.
+
+### Checks
+
+```powershell
+cargo deny check licenses
+cargo about generate --workspace --locked --format json -o target-licenses.json
+cargo build --workspace --locked
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo fmt --all -- --check
+```

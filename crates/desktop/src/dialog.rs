@@ -1,0 +1,117 @@
+//! Standard Win32 DLGTEMPLATE, measured in font-relative dialog units.
+//! Keep serialization separate from the small unsafe window procedure.
+use crate::locale::Language;
+use zaytuna_core::{BatteryLevel, Source};
+
+pub const SWITCH: u16 = 100;
+pub const CLOSE: u16 = 2; // IDCANCEL also handles Escape and the title-bar close button.
+const STATIC: u16 = 0x82;
+const BUTTON: u16 = 0x80;
+const WS_EX_LAYOUTRTL: u32 = 0x0040_0000;
+const WS_EX_RTLREADING: u32 = 0x0000_2000;
+const WS_CHILD_VISIBLE: u32 = 0x5000_0000;
+const WS_TABSTOP: u32 = 0x0001_0000;
+const SS_ETCHEDHORZ: u32 = 0x10;
+const SS_RIGHT: u32 = 2;
+const DS_MODALFRAME: u32 = 0x80;
+const DS_CENTER: u32 = 0x800;
+const DS_SETFONT: u32 = 0x40;
+const WS_CAPTION_SYSMENU_POPUP: u32 = 0x80c8_0000;
+
+#[derive(Default)]
+struct Template(Vec<u16>);
+
+impl Template {
+    fn dword(&mut self, value: u32) {
+        self.0.extend([value as u16, (value >> 16) as u16]);
+    }
+
+    fn text(&mut self, value: &str) {
+        self.0.extend(value.encode_utf16());
+        self.0.push(0);
+    }
+
+    fn control(&mut self, class: u16, id: u16, rect: [u16; 4], style: u32, ex: u32, text: &str) {
+        if !self.0.len().is_multiple_of(2) {
+            self.0.push(0);
+        }
+        self.dword(WS_CHILD_VISIBLE | style);
+        self.dword(ex);
+        self.0.extend(rect);
+        self.0.extend([id, 0xffff, class]);
+        self.text(text);
+        self.0.push(0);
+        self.0[4] += 1;
+    }
+
+    // DialogBoxIndirectParamW requires a DWORD-aligned buffer.
+    fn finish(mut self) -> Vec<u32> {
+        self.0.push(0);
+        self.0
+            .chunks_exact(2)
+            .map(|w| u32::from(w[0]) | (u32::from(w[1]) << 16))
+            .collect()
+    }
+}
+
+pub fn preview(lang: Language) -> Vec<u32> {
+    let mut dialog = Template::default();
+    let text = |key| lang.text(key);
+    let level = BatteryLevel::new(72, Source::Example).expect("valid example");
+    let value = text("value").replace("{percent}", &level.percent().to_string());
+    let rtl = if lang.rtl() { WS_EX_RTLREADING } else { 0 };
+    dialog.dword(WS_CAPTION_SYSMENU_POPUP | DS_SETFONT | DS_CENTER | DS_MODALFRAME);
+    dialog.dword(if lang.rtl() { WS_EX_LAYOUTRTL | rtl } else { 0 });
+    dialog.0.extend([0, 0, 0, 268, 152, 0, 0]);
+    dialog.text(&format!("{}  ·  {}", text("title"), text("tag")));
+    dialog.0.push(11);
+    dialog.text("Segoe UI");
+
+    dialog.control(STATIC, 10, [14, 11, 240, 14], 0, rtl, text("heading"));
+    dialog.control(STATIC, 11, [14, 30, 240, 1], SS_ETCHEDHORZ, 0, "");
+    dialog.control(STATIC, 12, [14, 39, 150, 14], 0, rtl, text("level"));
+    dialog.control(STATIC, 13, [170, 39, 84, 14], SS_RIGHT, 0, &value);
+    dialog.control(STATIC, 14, [14, 56, 240, 14], 0, rtl, text("example"));
+    dialog.control(STATIC, 15, [14, 72, 240, 22], 0, rtl, text("detail"));
+    dialog.control(STATIC, 16, [14, 94, 240, 16], 0, rtl, text("note"));
+    dialog.control(STATIC, 17, [14, 113, 240, 1], SS_ETCHEDHORZ, 0, "");
+    dialog.control(
+        BUTTON,
+        SWITCH,
+        [14, 122, 74, 19],
+        WS_TABSTOP,
+        0,
+        text("language"),
+    );
+    dialog.control(
+        BUTTON,
+        CLOSE,
+        [180, 122, 74, 19],
+        WS_TABSTOP,
+        rtl,
+        text("close"),
+    );
+    dialog.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_arabic_uses_a_mirrored_dialog() {
+        for lang in [Language::Arabic, Language::English] {
+            let data = preview(lang);
+            assert_eq!(data[1] & WS_EX_LAYOUTRTL != 0, lang.rtl());
+            assert_eq!(data[2] & 0xffff, 10);
+            let words: Vec<_> = data
+                .iter()
+                .flat_map(|v| [*v as u16, (v >> 16) as u16])
+                .collect();
+            for text in [lang.text("heading"), lang.text("language"), "72%"] {
+                let needle: Vec<_> = text.encode_utf16().collect();
+                assert!(words.windows(needle.len()).any(|w| w == needle));
+            }
+        }
+    }
+}

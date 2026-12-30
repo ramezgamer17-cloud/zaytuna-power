@@ -1,0 +1,10 @@
+title=Zaytuna Power
+tag=Interface preview
+heading=Battery display test
+level=Battery level
+example=Sample data
+detail=This example does not show your battery level.
+note=Your power settings are unchanged.
+language=العربية
+close=Close
+value={percent}%

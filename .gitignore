@@ -1,4 +1,5 @@
 /target/
+/target-licenses.json
 **/target/
 .vs/
 .vscode/
