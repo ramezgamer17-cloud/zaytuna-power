@@ -1,0 +1,16 @@
+/target/
+**/target/
+.vs/
+.vscode/
+.idea/
+.env
+.env.*
+*.log
+*.csv
+*.pfx
+*.pem
+*.key
+*.dmp
+/local/
+/measurements/
+/restore/
