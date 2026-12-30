@@ -8,13 +8,19 @@ permissions:
   contents: read
 jobs:
   audit:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: ./scripts/license-tools.ps1
+      - name: Install the license checker
+        run: |
+          archive=cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSL --retry 3 "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/$archive" -o "$archive"
+          echo "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c  $archive" | sha256sum --check
+          tar xzf "$archive"
+          echo "$PWD/${archive%.tar.gz}" >> "$GITHUB_PATH"
       - name: Evaluate isolated candidates against the project policy
         shell: pwsh
         run: |
