@@ -83,9 +83,8 @@ mod tests {
     fn label(window: Handle, id: u16) -> String {
         let mut buffer = [0u16; 128];
         // SAFETY: The modal dialog is live and the buffer length is in UTF-16 units.
-        let len = unsafe {
-            GetDlgItemTextW(window, id.into(), buffer.as_mut_ptr(), buffer.len() as i32)
-        };
+        let len =
+            unsafe { GetDlgItemTextW(window, id.into(), buffer.as_mut_ptr(), buffer.len() as i32) };
         String::from_utf16_lossy(&buffer[..len as usize])
     }
 

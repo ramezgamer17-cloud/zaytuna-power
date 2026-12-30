@@ -41,8 +41,8 @@ mod tests {
     fn both_languages_cover_the_preview() {
         for lang in [Language::Arabic, Language::English] {
             let keys = [
-                "title", "tag", "heading", "level", "example", "detail", "note", "language", "value",
-                "close",
+                "title", "tag", "heading", "level", "example", "detail", "note", "language",
+                "value", "close",
             ];
             assert_eq!(lang.data().lines().count(), keys.len());
             for key in keys {

@@ -27,7 +27,9 @@ Power controls will require consent and a local restore journal. Charging automa
 
 ### Run the interface preview
 
-On Windows x64, install stable Rust with the MSVC toolchain, Visual Studio C++ Build Tools and a Windows SDK. Run the following from the project root.
+To try the preview without a local compiler, sign in to GitHub, open the latest successful [Windows checks on main](https://github.com/ramezgamer17-cloud/zaytuna-power/actions/workflows/windows.yml?query=branch%3Amain+event%3Apush), and download `zaytuna-windows-x64-preview` under Artifacts. Extract the ZIP. The executable is an unsigned development build. Compare its SHA-256 with the hash in the build log before opening it.
+
+To compile the Rust source locally using the MSVC target on Windows x64, install stable Rust, Visual Studio C++ Build Tools and a Windows SDK. Run the following from the project root.
 
 ```powershell
 cargo run --locked -p zaytuna-power
