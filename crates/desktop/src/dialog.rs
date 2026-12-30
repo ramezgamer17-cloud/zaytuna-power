@@ -60,6 +60,15 @@ pub fn preview(lang: Language) -> Vec<u32> {
     let level = BatteryLevel::new(72, Source::Example).expect("valid example");
     let value = text("value").replace("{percent}", &level.percent().to_string());
     let rtl = if lang.rtl() { WS_EX_RTLREADING } else { 0 };
+    // In a mirrored Win32 static control, anchor neutral final punctuation
+    // to the preceding Arabic run.
+    let sentence = |id| {
+        let mut line = text(id).to_owned();
+        if lang.rtl() {
+            line.push('\u{200f}');
+        }
+        line
+    };
     dialog.dword(WS_CAPTION_SYSMENU_POPUP | DS_SETFONT | DS_CENTER | DS_MODALFRAME);
     dialog.dword(if lang.rtl() { WS_EX_LAYOUTRTL | rtl } else { 0 });
     dialog.0.extend([0, 0, 0, 268, 152, 0, 0]);
@@ -72,8 +81,8 @@ pub fn preview(lang: Language) -> Vec<u32> {
     dialog.control(STATIC, 12, [14, 39, 150, 14], 0, rtl, text("level"));
     dialog.control(STATIC, 13, [170, 39, 84, 14], SS_RIGHT, 0, &value);
     dialog.control(STATIC, 14, [14, 56, 240, 14], 0, rtl, text("example"));
-    dialog.control(STATIC, 15, [14, 72, 240, 22], 0, rtl, text("detail"));
-    dialog.control(STATIC, 16, [14, 94, 240, 16], 0, rtl, text("note"));
+    dialog.control(STATIC, 15, [14, 72, 240, 22], 0, rtl, &sentence("detail"));
+    dialog.control(STATIC, 16, [14, 94, 240, 16], 0, rtl, &sentence("note"));
     dialog.control(STATIC, 17, [14, 113, 240, 1], SS_ETCHEDHORZ, 0, "");
     dialog.control(
         BUTTON,
@@ -112,6 +121,8 @@ mod tests {
                 let needle: Vec<_> = text.encode_utf16().collect();
                 assert!(words.windows(needle.len()).any(|w| w == needle));
             }
+            let ends = words.windows(3).filter(|w| *w == [46, 0x200f, 0]).count();
+            assert_eq!(ends, if lang.rtl() { 2 } else { 0 });
         }
     }
 }
