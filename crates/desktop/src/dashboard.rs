@@ -23,6 +23,7 @@ unsafe extern "system" {
     fn SetTimer(window: Handle, id: usize, interval: u32, callback: Option<Callback>) -> usize;
     fn KillTimer(window: Handle, id: usize) -> i32;
     fn GetDlgItem(window: Handle, id: i32) -> Handle;
+    fn SetFocus(window: Handle) -> Handle;
     fn SendMessageW(window: Handle, msg: u32, wp: usize, lp: isize) -> isize;
     fn GetDlgCtrlID(window: Handle) -> i32;
     fn GetSysColorBrush(index: i32) -> Handle;
@@ -135,7 +136,9 @@ unsafe extern "system" fn callback(window: Handle, msg: u32, wp: usize, lp: isiz
             // SAFETY: Restore this dialog's timer after changing language.
             unsafe { SetTimer(window, TIMER_ID, 60_000, None) };
         }
-        return 1;
+        // SAFETY: Give focus to a button so Windows does not select the report.
+        unsafe { SetFocus(GetDlgItem(window, i32::from(REFRESH))) };
+        return 0;
     }
     let id = if msg == COMMAND {
         wp as u16
