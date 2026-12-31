@@ -38,10 +38,6 @@ unsafe extern "system" fn on_message(window: Handle, msg: u32, wp: usize, _: isi
     1
 }
 
-pub fn run() -> std::io::Result<()> {
-    run_dialogs(on_message)
-}
-
 fn run_dialogs(callback: DialogProc) -> std::io::Result<()> {
     let mut lang = Language::default();
     // SAFETY: A null module name requests the current executable.

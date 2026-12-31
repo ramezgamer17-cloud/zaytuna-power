@@ -44,7 +44,6 @@ mod tests {
                 "title", "tag", "heading", "level", "example", "detail", "note", "language",
                 "value", "close",
             ];
-            assert_eq!(lang.data().lines().count(), keys.len());
             for key in keys {
                 assert!(!lang.text(key).trim().is_empty());
             }

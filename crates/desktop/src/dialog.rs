@@ -1,10 +1,16 @@
 //! Standard Win32 DLGTEMPLATE, measured in font-relative dialog units.
 //! Keep serialization separate from the small unsafe window procedure.
 use crate::locale::Language;
+#[cfg(test)]
 use zaytuna_core::{BatteryLevel, Source};
 
 pub const SWITCH: u16 = 100;
 pub const CLOSE: u16 = 2; // IDCANCEL also handles Escape and the title-bar close button.
+pub const REFRESH: u16 = 101;
+pub const RECORD: u16 = 102;
+pub const EXPORT: u16 = 103;
+pub const REPORT: u16 = 104;
+pub const STATUS: u16 = 105;
 const STATIC: u16 = 0x82;
 const BUTTON: u16 = 0x80;
 const WS_EX_LAYOUTRTL: u32 = 0x0040_0000;
@@ -12,6 +18,7 @@ const WS_EX_RTLREADING: u32 = 0x0000_2000;
 const WS_CHILD_VISIBLE: u32 = 0x5000_0000;
 const WS_TABSTOP: u32 = 0x0001_0000;
 const SS_ETCHEDHORZ: u32 = 0x10;
+#[cfg(test)]
 const SS_RIGHT: u32 = 2;
 const DS_MODALFRAME: u32 = 0x80;
 const DS_CENTER: u32 = 0x800;
@@ -56,6 +63,53 @@ impl Template {
     }
 }
 
+/// Native, keyboard-accessible report with a scrollable text area.
+pub fn dashboard(lang: Language, report: &str, recording: bool, status: &str) -> Vec<u32> {
+    let mut dialog = Template::default();
+    let rtl = if lang.rtl() { WS_EX_RTLREADING } else { 0 };
+    dialog.dword(WS_CAPTION_SYSMENU_POPUP | DS_SETFONT | DS_CENTER | DS_MODALFRAME);
+    dialog.dword(if lang.rtl() { WS_EX_LAYOUTRTL | rtl } else { 0 });
+    dialog.0.extend([0, 0, 0, 470, 300, 0, 0]);
+    dialog.text(lang.text("title"));
+    dialog.0.push(11);
+    dialog.text("Segoe UI");
+    dialog.control(
+        STATIC,
+        10,
+        [16, 12, 438, 18],
+        0,
+        rtl,
+        lang.text("dashboard"),
+    );
+    dialog.control(STATIC, 11, [16, 32, 438, 1], SS_ETCHEDHORZ, 0, "");
+    dialog.control(
+        STATIC,
+        12,
+        [16, 38, 438, 15],
+        0,
+        rtl,
+        lang.text("read_only"),
+    );
+    // ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+    dialog.control(0x81, REPORT, [16, 56, 438, 193], 0x00a1_08c4, rtl, report);
+    dialog.control(STATIC, STATUS, [16, 253, 438, 15], 0, rtl, status);
+    for (id, x, label) in [
+        (SWITCH, 16, lang.text("language")),
+        (REFRESH, 104, lang.text("refresh")),
+        (
+            RECORD,
+            192,
+            lang.text(if recording { "stop" } else { "record" }),
+        ),
+        (EXPORT, 280, lang.text("export")),
+        (CLOSE, 368, lang.text("close")),
+    ] {
+        dialog.control(BUTTON, id, [x, 272, 82, 20], WS_TABSTOP, rtl, label);
+    }
+    dialog.finish()
+}
+
+#[cfg(test)]
 pub fn preview(lang: Language) -> Vec<u32> {
     let mut dialog = Template::default();
     let text = |key| lang.text(key);
@@ -108,6 +162,29 @@ pub fn preview(lang: Language) -> Vec<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dashboard_contains_report_and_actions_in_both_languages() {
+        for lang in [Language::Arabic, Language::English] {
+            let data = dashboard(lang, "REPORT_SAMPLE", true, "STATUS_SAMPLE");
+            assert_eq!(data[2] & 0xffff, 10);
+            assert_eq!(data[1] & WS_EX_LAYOUTRTL != 0, lang.rtl());
+            let words: Vec<_> = data
+                .iter()
+                .flat_map(|v| [*v as u16, (v >> 16) as u16])
+                .collect();
+            for text in [
+                "REPORT_SAMPLE",
+                "STATUS_SAMPLE",
+                lang.text("stop"),
+                lang.text("refresh"),
+                lang.text("export"),
+            ] {
+                let needle: Vec<_> = text.encode_utf16().collect();
+                assert!(words.windows(needle.len()).any(|w| w == needle));
+            }
+        }
+    }
 
     #[test]
     fn only_arabic_uses_a_mirrored_dialog() {

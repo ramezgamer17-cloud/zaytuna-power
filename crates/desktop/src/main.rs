@@ -4,11 +4,17 @@ mod dialog;
 mod locale;
 
 #[cfg(windows)]
+mod dashboard;
+#[cfg(windows)]
+mod display;
+#[cfg(windows)]
+mod scanner;
+#[cfg(all(windows, test))]
 mod windows;
 
 #[cfg(windows)]
 fn main() -> std::io::Result<()> {
-    windows::run()
+    dashboard::run()
 }
 
 #[cfg(not(windows))]

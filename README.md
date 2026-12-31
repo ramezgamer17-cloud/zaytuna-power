@@ -2,7 +2,7 @@
 
 مشروع مجاني ومفتوح المصدر لمساعدة مستخدمي اللابتوب في غزة على إطالة وقت البطارية وفهم تكلفة الكهرباء. نستهدف Windows 10 وWindows 11 بمعمارية 64 بت، بواجهة عربية وإنجليزية.
 
-**حالة المشروع** — نختبر عرض العربية واتجاه النص. لا توجد نسخة جاهزة لتوفير الطاقة بعد، ولا تغيّر هذه المرحلة إعدادات جهازك.
+**حالة المشروع** — لوحة فحص للقراءة فقط تعرض مواصفات الجهاز والبطارية والشاشة والبرامج. لا تغيّر إعدادات الطاقة في هذه المرحلة.
 
 نبدأ بقياس استهلاك البطارية الذي يبلّغ عنه الجهاز. إذا لم يوفّر الجهاز قراءة للطاقة الداخلة من الشاحن، سنوضّح ذلك. سنختبر أي تحسّن تحت حمل مماثل على الجهاز نفسه.
 
@@ -12,7 +12,7 @@
 
 Zaytuna Power is a free, open-source project for laptop users in Gaza and anyone with limited access to electricity. Our goal is to extend battery runtime and show the cost of laptop use on 64-bit Windows 10 and 11.
 
-**Current milestone** — Validate Arabic text and right-to-left layout. No power controls are available yet.
+**Current milestone** — Read-only device dashboard with optional battery sampling. No power controls are available yet.
 
 ### Roadmap
 
@@ -35,7 +35,9 @@ To compile the Rust source locally using the MSVC target on Windows x64, install
 cargo run --locked -p zaytuna-power
 ```
 
-The preview uses native controls and the installed Segoe UI font. It starts in Arabic. Switch to English and back, or press Escape to close. The displayed 72% is a fixed example. This preview has no hardware access, background service or administrator prompt.
+The dashboard uses native controls and the installed Segoe UI font. It starts in Arabic. Switch languages, refresh the report, or press Escape to close. Record samples once per minute while the window is open. CSV history and exports are stored in `%LOCALAPPDATA%\ZaytunaPower`. Recording stops when the window closes. No administrator prompt is expected.
+
+Battery flow and health depend on driver support. Wall input is unavailable in the current Windows query path. The chart shows battery percentage, not wall power. Hardware names and startup entries stay on the device.
 
 ### Checks
 
